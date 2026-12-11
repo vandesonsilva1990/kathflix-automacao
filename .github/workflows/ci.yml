@@ -33,8 +33,8 @@ jobs:
       run:
         working-directory: kathflix
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci
@@ -46,8 +46,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/stup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Instalar KathFlix
@@ -55,16 +55,16 @@ jobs:
         run: npm ci
       - name: Instalar automação
         working-directory: automation
-        run: npx playwrigth install --frozen-lockfile
+        run: npm ci
       - name: Instalar Chromium
         working-directory: automation
-        run: npx playwrigth install --with-deps chromium
+        run: npx playwright install --with-deps chromium
       - name: Rodar testes E2E
         working-directory: automation
-        run: npx playwrigth install --project=chromium
+        run: npx playwright test --project=chromium
       - name: Publicar relatório
         if: always()
-        uses: action/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: automation/playwright-report/
