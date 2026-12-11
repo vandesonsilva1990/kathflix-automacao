@@ -11,6 +11,7 @@ on:
         description: 'O que rodar'
         required: true
         type: choice
+        default: tudo
         options:
           - tudo
           - unitarios
@@ -19,6 +20,7 @@ on:
         description: 'Navegador do E2E'
         required: true
         type: choice
+        default: chromium
         options:
           - todos
           - chromium
@@ -29,39 +31,67 @@ jobs:
   unit:
     name: Testes unitários
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: kathflix-automacao
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      inputs.suite == 'tudo' ||
+      inputs.suite == 'unitarios'
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - name: Checkout do código
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npm ci
-      - run: npm test
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Rodar testes unitários
+        run: npm test
 
   e2e:
     name: Testes E2E
     needs: unit
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    if: >-
+      (github.event_name != 'workflow_dispatch' && (success() || skipped())) ||
+      (github.event_name == 'workflow_dispatch' && (inputs.suite == 'tudo' || inputs.suite == 'e2e') && (success() || skipped()))
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - name: Checkout do código
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Instalar KathFlix
-        working-directory: kathflix-automacao
+
+      - name: Instalar aplicação
         run: npm ci
+
       - name: Instalar automação
         working-directory: automation
         run: npm ci
-      - name: Instalar Chromium
+
+      - name: Instalar navegadores do Playwright
         working-directory: automation
-        run: npx playwright install --with-deps chromium
+        run: |
+          if [ "${{ inputs.navegador }}" = "todos" ] || [ -z "${{ inputs.navegador }}" ]; then
+            npx playwright install --with-deps
+          else
+            npx playwright install --with-deps "${{ inputs.navegador }}"
+          fi
+
       - name: Rodar testes E2E
         working-directory: automation
-        run: npx playwright test --project=chromium
+        run: |
+          if [ "${{ inputs.navegador }}" = "todos" ] || [ -z "${{ inputs.navegador }}" ]; then
+            npx playwright test
+          else
+            npx playwright test --project="${{ inputs.navegador }}"
+          fi
+
       - name: Publicar relatório
         if: always()
         uses: actions/upload-artifact@v7
